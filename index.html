@@ -405,8 +405,39 @@ const state = {
 const svg = (inner, attrs = "") => `<svg viewBox="0 0 256 256" fill="currentColor" ${attrs}>${inner}</svg>`;
 
 // ---------- Data ----------
+// Ikon- og ordbogsfilerne (flere MB) gemmes lokalt i tilføjelsen (IndexedDB "kvadrant-cache"), så panelet åbner med det
+// samme, også på Mac, hvor PowerPoints web-motor ikke gemmer filerne længe. I baggrunden hentes filen igen; er den ændret,
+// gemmes den nye udgave, som så bruges fra næste gang panelet åbnes.
+function cacheDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("kvadrant-cache", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("files");
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function cacheDo(mode, fn) {
+  const d = await cacheDb();
+  return new Promise((res, rej) => {
+    const t = d.transaction("files", mode), q = fn(t.objectStore("files"));
+    t.oncomplete = () => { res(q?.result); d.close(); };
+    t.onerror = () => { rej(t.error); d.close(); };
+  });
+}
+async function fetchJson(url) {
+  if (window.KV_DESKTOP) return (await fetch(url)).json();   // Desktop har filerne på pc'en
+  const fresh = fetch(url, { cache: "no-cache" }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  let hit = null;
+  try { hit = await cacheDo("readonly", (st) => st.get(url)); } catch { /* ingen lokal lagring: hent bare */ }
+  const save = (text) => { if (text && text !== hit) cacheDo("readwrite", (st) => st.put(text, url)).catch(() => {}); };
+  if (hit) { fresh.then(save); return JSON.parse(hit); }
+  const text = await fresh;
+  if (!text) throw new Error("Kunne ikke hente " + url);
+  save(text);
+  return JSON.parse(text);
+}
 async function loadWeight(w) {
-  if (!state.data[w]) state.data[w] = await (await fetch(`icons/${w}.json`)).json();
+  if (!state.data[w]) state.data[w] = await fetchJson(`icons/${w}.json`);
   return state.data[w];
 }
 
@@ -888,9 +919,9 @@ async function start() {
   setSize(state.size);
   $("grid").classList.add("skeleton");
   $("grid").innerHTML = '<button class="cell"></button>'.repeat(40);
-  state.meta = await (await fetch("icons/meta.json")).json();
+  state.meta = await fetchJson("icons/meta.json");
   try {
-    ORDBOG = Object.fromEntries(Object.entries(await (await fetch("ordbog.json", { cache: "no-cache" })).json())
+    ORDBOG = Object.fromEntries(Object.entries(await fetchJson("ordbog.json"))
       .filter(([k, v]) => !k.startsWith("_") && Array.isArray(v)));
     ORDBOG_KEYS = Object.keys(ORDBOG).filter((k) => k.length >= 4).sort((a, b) => b.length - a.length);
   } catch { /* panelet virker også uden ordbog */ }
