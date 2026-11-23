@@ -6,8 +6,12 @@
 <title>Kvadrant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" onload="this.rel='stylesheet'">
-<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-<script src="commands.js"></script>
+<script>
+// I Kvadrant Desktop (Windows) vises panelet i PowerPoint via WebView2 og taler med Desktop-tilføjelsen i stedet for Office.js,
+// så office.js og båndets scripts hentes kun i online-udgaven.
+window.KV_DESKTOP = !!(window.chrome && window.chrome.webview);
+if (!window.KV_DESKTOP) document.write('<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"><\/script><script src="commands.js"><\/script>');
+</script>
 <style>
   /* Kvadrant-farverne fra skabelonen: navy, grafit, lysegrå, gul og lyseblå. */
   :root {
@@ -772,6 +776,17 @@ let inserting = false;
 async function insert(names = targets()) {
   if (!names.length || inserting) return;
   const markups = names.map(iconSvg);
+  if (window.KV_DESKTOP) {
+    // Desktop-tilføjelsen sætter ikonerne ind som SVG, navngiver dem og markerer dem samlet.
+    const pt = state.size * 28.3465, spots = layout(names.length, pt);
+    window.chrome.webview.postMessage({ op: "insert", items: names.map((n, i) => ({ name: n, svg: markups[i], left: spots[i].left, top: spots[i].top, size: pt })) });
+    toast(names.length > 1 ? `Indsat ${names.length} ikoner` : `Indsat: ${names[0]}`);
+    state.recent = [...names, ...state.recent.filter((n) => !names.includes(n))].slice(0, 16);
+    store.set("recent", state.recent);
+    if (!state.query) renderGrid();
+    renderSelection();
+    return;
+  }
   if (!window.Office?.context?.document?.setSelectedDataAsync) {
     // Uden for PowerPoint (fx ved test i en browser): kopiér SVG'en i stedet.
     navigator.clipboard?.writeText(markups.join("\n")).then(() => toast("SVG kopieret"), () => toast("Åbn panelet i PowerPoint for at indsætte"));
@@ -944,6 +959,25 @@ async function refreshTheme(force = false) {
 
 // Tema, slidestørrelse og slide-forslag; kun når panelet kører i PowerPoint.
 function connectToPowerPoint() {
+  if (window.KV_DESKTOP) {
+    // Desktop sender tema, slidestørrelse og slidens tekst, hver gang man skifter slide eller markering.
+    window.chrome.webview.addEventListener("message", (e) => {
+      const d = e.data || {};
+      if (d.slideSize) state.slideSize = d.slideSize;
+      if (d.theme) applyTheme(d.theme, d.themeName || "");
+      if (d.slide && state.index.length) {
+        const key = d.slide.index + "|" + d.slide.title + "|" + d.slide.text;
+        if (key === lastSlideKey) return;
+        lastSlideKey = key;
+        const { names, from } = suggestFor(d.slide.title, d.slide.text);
+        state.suggest = names; state.suggestFrom = from; state.slideIndex = d.slide.index;
+        renderSuggestions();
+      }
+    });
+    $("themeRefresh").addEventListener("click", () => window.chrome.webview.postMessage({ op: "ready" }));
+    window.chrome.webview.postMessage({ op: "ready" });
+    return;
+  }
   const doc = window.Office?.context?.document;
   if (!doc?.getFileAsync) return;
   $("themeRefresh").addEventListener("click", () => { lastForced = 0; refreshTheme(true); });
@@ -967,7 +1001,6 @@ function connectToPowerPoint() {
 
 if (window.Office) Office.onReady(start); else start();
 </script>
-<script src="pptx.js"></script>
-<script src="tools.js"></script>
+<script>if (!window.KV_DESKTOP) document.write('<script src="pptx.js"><\/script><script src="tools.js"><\/script>');</script>
 </body>
 </html>

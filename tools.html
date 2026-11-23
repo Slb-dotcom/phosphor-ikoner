@@ -538,17 +538,37 @@ let ready = false, seq = 0;
 const pending = {};
 let markReady;
 const readyPromise = new Promise((res) => { markReady = res; });
+// I Kvadrant Desktop deler vinduet ikke IndexedDB med tilføjelsen. Derfor sendes de poster, et kald henviser til
+// ("tmp:…", "outbox:…", "_agendaTemplate"), med i beskeden ({ __rec }), og poster i svaret ({ __idb, value }) gemmes her.
+const KV_DESKTOP = !!(window.chrome && window.chrome.webview);
+const IDB_KEY = /^(tmp:|outbox:|_agendaTemplate$)/;
+const DESKTOP_EXTRA = { agendaInsert: ["_agendaTemplate"] };
+async function desktopArgs(op, args) {
+  const out = [];
+  for (const a of args) out.push(typeof a === "string" && IDB_KEY.test(a) ? { __rec: await idb("data", "readonly", (st) => st.get(a)) } : a);
+  for (const k of DESKTOP_EXTRA[op] || []) out.push({ __rec: await idb("data", "readonly", (st) => st.get(k)).catch(() => null) });
+  return out;
+}
+async function desktopResult(r) {
+  if (!r || !r.__idb) return r;
+  for (const { store, rec } of r.__idb) await idb(store, "readwrite", (st) => st.put(rec));
+  return r.value;
+}
 async function call(op, ...args) {
   if (!ready && !(await readyPromise)) throw new Error("Åbn vinduet fra PowerPoint");
-  return new Promise((res, rej) => {
+  if (KV_DESKTOP && op === "deleteBlock") { await idb("meta", "readwrite", (st) => st.delete(args[0])); await idb("data", "readwrite", (st) => st.delete(args[0])); return; }
+  const sendArgs = KV_DESKTOP ? await desktopArgs(op, args) : args;
+  const result = await new Promise((res, rej) => {
     const id = ++seq;
     pending[id] = { res, rej };
-    Office.context.ui.messageParent(JSON.stringify({ id, op, args }));
+    if (KV_DESKTOP) window.chrome.webview.postMessage({ id, op, args: sendArgs });
+    else Office.context.ui.messageParent(JSON.stringify({ id, op, args }));
   });
+  return KV_DESKTOP ? desktopResult(result) : result;
 }
 function onParent(arg) {
   let m = {};
-  try { m = JSON.parse(arg.message); } catch { return; }
+  try { m = typeof arg.message === "string" ? JSON.parse(arg.message) : arg.message || {}; } catch { return; }
   const p = pending[m.id];
   if (!p) return;
   if (m.progress) { p.onProgress?.(m.progress); progressHandler?.(m.progress); return; }
@@ -556,7 +576,10 @@ function onParent(arg) {
   m.ok ? p.res(m.result) : p.rej(new Error(m.error));
 }
 let progressHandler = null;
-const close = () => { if (ready) Office.context.ui.messageParent(JSON.stringify({ close: true })); };
+const close = () => {
+  if (KV_DESKTOP) window.chrome.webview.postMessage({ close: true });
+  else if (ready) Office.context.ui.messageParent(JSON.stringify({ close: true }));
+};
 const fail = (e) => toast(e?.message || "Det lykkedes ikke");
 
 // ---------- Visninger ----------
@@ -1830,8 +1853,17 @@ document.body.classList.toggle("compact", start === "harvey");
 renderHarvey();
 show(start);
 
+// Kvadrant Desktop (Windows): vinduet vises af Desktop-tilføjelsen i WebView2 og taler med den direkte.
+if (KV_DESKTOP) {
+  window.chrome.webview.addEventListener("message", (e) => onParent({ message: e.data }));
+  ready = true;
+  markReady(true);
+  call("context").then((c) => { ctx = c; renderHarvey(); }).catch(() => {});
+  if (current === "agenda") agendaScan();
+}
 // Office.js hentes først nu, så vinduet vises med det samme; taster trykket inden da sendes, når forbindelsen er klar.
-const office = document.createElement("script");
+const office = KV_DESKTOP ? null : document.createElement("script");
+if (office) {
 office.src = "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
 office.onload = () => Office.onReady(async () => {
   if (!Office.context.ui?.messageParent) { markReady(false); return; }   // åbnet direkte i en browser
@@ -1844,6 +1876,7 @@ office.onload = () => Office.onReady(async () => {
 });
 office.onerror = () => markReady(false);
 document.head.appendChild(office);
+}
 </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 // Vinduerne har ingen PowerPoint-API, så de sender { id, op, args } hertil og får { id, ok, result | error } tilbage.
 (() => {
 const run = (fn) => PowerPoint.run(fn);
-const TOOLS_BUILD = "2026-11-03j";   // skift ved hver upload af tools.html
+const TOOLS_BUILD = "2026-11-23a";   // skift ved hver upload af tools.html
 const TEXTY = ["GeometricShape", "TextBox", "Placeholder"];
 const CM = 28.3465;
 const themeHex = (name, fallback) => state.theme.find((c) => c.name === name)?.hex || fallback;
@@ -1783,6 +1783,9 @@ const register = () => {
     window[name] = fn;
     Office.actions?.associate?.(name, fn);
   }
+  // Kvadrant starter af sig selv, næste gang denne præsentation åbnes, så genvejene virker med det samme.
+  // (Office gemmer det pr. præsentation; en helt ny præsentation kræver ét klik på en Kvadrant-knap første gang.)
+  Office.addin?.setStartupBehavior?.(Office.StartupBehavior.load).catch(() => {});
   bankOnOpen();
 };
 
