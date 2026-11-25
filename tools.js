@@ -3,7 +3,7 @@
 // Vinduerne har ingen PowerPoint-API, så de sender { id, op, args } hertil og får { id, ok, result | error } tilbage.
 (() => {
 const run = (fn) => PowerPoint.run(fn);
-const TOOLS_BUILD = "2026-11-23a";   // skift ved hver upload af tools.html
+const TOOLS_BUILD = "2026-11-25a";   // skift ved hver upload af tools.html
 const TEXTY = ["GeometricShape", "TextBox", "Placeholder"];
 const CM = 28.3465;
 const themeHex = (name, fallback) => state.theme.find((c) => c.name === name)?.hex || fallback;
@@ -1689,6 +1689,7 @@ async function elixirrCopy({ remove = [], template = null }, progress) {
 const OPS = {
   context: () => ({ theme: state.theme, hex: state.hex, fonts: state.fonts }),   // svarer straks; temaet læses kun, når det skal bruges (Tjek)
   agendaScan, agendaInsert, agendaTemplateSave,
+  central: (radius) => window.kvCentral(radius), selectionCount: () => window.kvSelectionCount(),
   grid: (opts) => window.kvadrantGrid({ cols: opts.cols, gap: opts.gapCm * CM, same: opts.same }),
   stamp: addStamp,
   box: addBox,
@@ -1751,7 +1752,8 @@ function openDialog(page, view, size) {
 
 const TOOLS_SIZE = { width: 96, height: 94 };   // næsten fuld skærm; Esc lukker
 const SMALL_SIZE = { width: 16, height: 20 };   // Harvey "Andet": kun et lille talfelt
-const toolsView = (view) => openDialog("tools.html", view, view === "harvey" ? SMALL_SIZE : TOOLS_SIZE);
+const VIEW_SIZES = { harvey: SMALL_SIZE, central: { width: 30, height: 26 }, matrix: { width: 27, height: 50 } };
+const toolsView = (view) => openDialog("tools.html", view, VIEW_SIZES[view] || TOOLS_SIZE);
 function showBar() {
   if (dialog) { closeDialog(); return Promise.resolve(); }   // Ctrl+Shift+K igen lukker
   return toolsView("keys");
@@ -1767,6 +1769,8 @@ const TOOL_COMMANDS = {
   openTools: cmd(() => toolsView("keys")),
   openAgenda: cmd(() => toolsView("agenda")),
   openGrid: cmd(() => toolsView("grid")),
+  openMatrix: cmd(() => toolsView("matrix")),
+  openCentral: cmd(() => toolsView("central")),
   openStamps: cmd(() => toolsView("stamps")),
   openHarvey: cmd(() => toolsView("harvey")),
   openLibrary: cmd(() => toolsView("library")),

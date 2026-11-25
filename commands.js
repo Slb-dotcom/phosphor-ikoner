@@ -129,6 +129,44 @@ const centerOnSlide = onShapes(1, async (shapes) => {
   shapes.forEach((s) => { s.left += dx; s.top += dy; });
 });
 
+// ---------- Align Central ----------
+// De markerede figurer lægges på en cirkel omkring deres fælles midte (gennemsnittet af midtpunkterne), jævnt fordelt i samme
+// omløbsrækkefølge som før; den, der står nærmest toppen, kommer øverst. Standardradius er den gennemsnitlige afstand.
+function circle(shapes, radius) {
+  const mid = (s) => [s.left + s.width / 2, s.top + s.height / 2];
+  const cx = shapes.reduce((n, s) => n + mid(s)[0], 0) / shapes.length, cy = shapes.reduce((n, s) => n + mid(s)[1], 0) / shapes.length;
+  const mean = shapes.reduce((n, s) => n + Math.hypot(mid(s)[0] - cx, mid(s)[1] - cy), 0) / shapes.length;
+  const r = radius == null ? mean : radius;
+  const turn = (s) => { let a = Math.atan2(mid(s)[1] - cy, mid(s)[0] - cx) * 180 / Math.PI + 90; while (a < 0) a += 360; while (a >= 360) a -= 360; return a; };
+  const order = [...shapes].sort((a, b) => turn(a) - turn(b));
+  let start = 0, best = Infinity;
+  order.forEach((s, i) => { const a = turn(s), d = Math.min(a, 360 - a); if (d < best) { best = d; start = i; } });
+  order.forEach((_, k) => {
+    const s = order[(start + k) % order.length], ang = (-90 + k * 360 / order.length) * Math.PI / 180;
+    s.left = cx + r * Math.cos(ang) - s.width / 2;
+    s.top = cy + r * Math.sin(ang) - s.height / 2;
+  });
+  return r;
+}
+// Kaldes af vinduet: radius i punkter, eller null for standardradius. Svarer med den radius, der blev brugt.
+window.kvCentral = async (radius) => {
+  let used = null;
+  await onShapes(2, (shapes) => { used = circle(shapes, radius); })();
+  return used;
+};
+window.kvSelectionCount = async () => {
+  let n = 0;
+  await PowerPoint.run(async (ctx) => { const s = ctx.presentation.getSelectedShapes(); s.load("items/id"); await ctx.sync(); n = s.items.length; });
+  return n;
+};
+
+// Samme midtpunkt som den først markerede (som "Samme midtpunkt" i Desktop).
+const alignSameCentre = onShapes(1, async (shapes) => {
+  if (shapes.length === 1) { const { w, h } = await getSlideSize(); shapes[0].left = (w - shapes[0].width) / 2; shapes[0].top = (h - shapes[0].height) / 2; return; }
+  const [ref, ...rest] = shapes, cx = ref.left + ref.width / 2, cy = ref.top + ref.height / 2;
+  rest.forEach((s) => { s.left = cx - s.width / 2; s.top = cy - s.height / 2; });
+});
+
 // ---------- Afstand ----------
 // Første figur (længst til venstre/øverst) bliver stående; de øvrige flyttes step pr. mellemrum.
 function nudge(axis, step) {
@@ -281,7 +319,7 @@ const fontColor = (hex) => onText((rs) => rs.forEach((r) => { r.font.color = "#"
 
 // ---------- Registrering ----------
 const COMMANDS = {
-  alignLeft, alignRight, alignCenter, alignTop, alignBottom, alignMiddle, centerOnSlide,
+  alignLeft, alignRight, alignCenter, alignTop, alignBottom, alignMiddle, centerOnSlide, alignSameCentre,
   spaceHMore, spaceHLess, spaceVMore, spaceVLess, distributeH, distributeV, gridAuto,
   sameSize, sameWidth, sameHeight, swapShapes, autosizeText, copyType, copyShape, splitTextBox, bringToFront, sendToBack,
   fontBigger, fontSmaller, toggleBold, toggleItalic, toggleUnderline, textLeft, textCenter, textRight, textJustify, toggleBullets,
