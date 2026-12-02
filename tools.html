@@ -651,6 +651,46 @@ if (KV_DESKTOP) {
   const leaf = (p) => p.split(/[\\/]/).filter(Boolean).pop();
   window.showDirectoryPicker = async () => { const r = await call("lib_connect", false); if (!r) throw Object.assign(new Error("Annulleret"), { name: "AbortError" }); return new KvDir("", leaf(r)); };
   window.kvDeskRoot = async () => { const r = await call("lib_root"); return r ? new KvDir("", leaf(r)) : null; };
+}// Mac og andre uden mappe-API (Safari): mappen vælges med en almindelig vælg-mappe-dialog og læses herfra; den kan ikke huskes mellem sessioner,
+// og der kan kun læses (ikke gemmes). Samme handle-metoder som i browseren, så resten af koden er uændret.
+if (!KV_DESKTOP && !window.showDirectoryPicker) {
+  const nf = () => Object.assign(new Error("Findes ikke"), { name: "NotFoundError" });
+  const ro = () => Object.assign(new Error("På Mac kan Kvadrant kun læse mappen"), { name: "NotAllowedError" });
+  class VFile {
+    constructor(name, file) { this.kind = "file"; this.name = name; this._f = file; }
+    async getFile() { return this._f; }
+    async createWritable() { throw ro(); }
+    async queryPermission() { return "granted"; } async requestPermission() { return "granted"; }
+  }
+  class VDir {
+    constructor(name) { this.kind = "directory"; this.name = name; this.kvNoStore = true; this.dirs = new Map(); this.files = new Map(); }
+    async *entries() { for (const e of this.dirs) yield e; for (const e of this.files) yield e; }
+    async getDirectoryHandle(name, { create = false } = {}) { const d = this.dirs.get(name); if (d) return d; throw create ? ro() : nf(); }
+    async getFileHandle(name, { create = false } = {}) { const f = this.files.get(name); if (f) return f; throw create ? ro() : nf(); }
+    async removeEntry() { throw ro(); }
+    async queryPermission() { return "granted"; } async requestPermission() { return "granted"; }
+  }
+  window.kvMacMode = true;
+  window.showDirectoryPicker = () => new Promise((res, rej) => {
+    const inp = document.createElement("input");
+    inp.type = "file"; inp.webkitdirectory = true; inp.multiple = true; inp.style.display = "none";
+    document.body.appendChild(inp);
+    const abort = () => Object.assign(new Error("Annulleret"), { name: "AbortError" });
+    inp.onchange = () => {
+      const list = [...inp.files]; inp.remove();
+      if (!list.length) return rej(abort());
+      const root = new VDir(list[0].webkitRelativePath.split("/")[0]);
+      for (const f of list) {
+        const parts = f.webkitRelativePath.split("/").slice(1);
+        let d = root;
+        for (const p of parts.slice(0, -1)) { let n = d.dirs.get(p); if (!n) { n = new VDir(p); d.dirs.set(p, n); } d = n; }
+        d.files.set(parts[parts.length - 1], new VFile(parts[parts.length - 1], f));
+      }
+      res(root);
+    };
+    inp.addEventListener("cancel", () => { inp.remove(); rej(abort()); });
+    inp.click();
+  });
 }const IDB_KEY = /^(tmp:|outbox:|_agendaTemplate$)/;
 const DESKTOP_EXTRA = { agendaInsert: ["_agendaTemplate"] };
 async function desktopArgs(op, args) {
@@ -1149,7 +1189,7 @@ let scanning = false;
 
 // Helst biblioteket "Kvadrant Consulting - Documents" (så slidebank, billeder, CV'er og template findes af sig selv);
 // den fælles mappe eller "Slidebank" godtages også. Valget huskes, så man aldrig skal vælge igen.
-const CONNECT_TEXT = "Første gang: tryk <b>Forbind</b> og vælg mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder). Det er den eneste gang, du skal vælge en mappe. Slidebank, billeder, CV'er og Elixirr-templatet findes derefter af sig selv. Kvadrant læser kun. <a href=\"#\" onclick=\"show('access');return false\">Hvorfor skal jeg give adgang?</a>";
+const CONNECT_TEXT = window.kvMacMode ? "Tryk <b>Forbind</b>, og vælg mappen <b>Kvadrant PowerPoint</b> (under 80 Tools i Kvadrant Consulting - Documents på din Mac, og den skal være hentet ned fra OneDrive). På Mac skal mappen vælges hver gang, og Kvadrant kan kun læse i den." : "Første gang: tryk <b>Forbind</b> og vælg mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder). Det er den eneste gang, du skal vælge en mappe. Slidebank, billeder, CV'er og Elixirr-templatet findes derefter af sig selv. Kvadrant læser kun. <a href=\"#\" onclick=\"show('access');return false\">Hvorfor skal jeg give adgang?</a>";
 async function pickFolder() {
   let picked;
   try { picked = await window.showDirectoryPicker({ id: "kvadrant-slidebank", mode: "read", startIn: "documents" }); }
@@ -1159,7 +1199,7 @@ async function pickFolder() {
   if (!lib) ok = picked.name.toLowerCase() === "slidebank" || (await sub(picked, "Slidebank")) || (await sub(picked, bank.practices[0][1]));
   if (!ok) { toast("Det er ikke den rigtige mappe. Vælg Kvadrant > Kvadrant Consulting - Documents"); return false; }
   dirHandle = picked;
-  await idb("meta", "readwrite", (st) => st.put({ id: "_bankDir", source: "_", handle: dirHandle }));
+  if (!dirHandle.kvNoStore) await idb("meta", "readwrite", (st) => st.put({ id: "_bankDir", source: "_", handle: dirHandle }));
   folderMode = true;
   await scanFolder();
   return true;
