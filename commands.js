@@ -296,6 +296,7 @@ const splitTextBox = onShapes(1, async (shapes, ctx) => {
 
 const zOrder = (where) => onShapes(1, (shapes) => shapes.forEach((s) => s.setZOrder(where)));
 const bringToFront = zOrder("BringToFront"), sendToBack = zOrder("SendToBack");
+const bringForward = zOrder("BringForward"), sendBackward = zOrder("SendBackward");
 
 // ---------- Tekst ----------
 const step = (size, dir) => {
@@ -324,7 +325,7 @@ const fontColor = (hex) => onText((rs) => rs.forEach((r) => { r.font.color = "#"
 const COMMANDS = {
   alignLeft, alignRight, alignCenter, alignTop, alignBottom, alignMiddle, centerOnSlide, alignSameCentre,
   spaceHMore, spaceHLess, spaceVMore, spaceVLess, distributeH, distributeV, gridAuto,
-  sameSize, sameWidth, sameHeight, swapShapes, autosizeText, copyType, copyShape, copyRounding, splitTextBox, bringToFront, sendToBack,
+  sameSize, sameWidth, sameHeight, swapShapes, autosizeText, copyType, copyShape, copyRounding, splitTextBox, bringToFront, sendToBack, bringForward, sendBackward,
   fontBigger, fontSmaller, toggleBold, toggleItalic, toggleUnderline, textLeft, textCenter, textRight, textJustify, toggleBullets,
   fontColor3C2C1C: fontColor("3C2C1C"), fontColorB8862E: fontColor("B8862E"), fontColor000000: fontColor("000000"),
   fontColor7A7A7A: fontColor("7A7A7A"), fontColorFFFFFF: fontColor("FFFFFF"),

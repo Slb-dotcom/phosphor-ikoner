@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hvorfor beder Kvadrant om adgang?</title>
+<style>
+:root{--ink:#262139;--muted:#6b6b78;--line:#e3e4ea;--bg:#f6f7fb;--card:#fff;--accent:#5059c9;--ok:#2f9e6b;--warn:#c4691a;--soft:#eef0fb}
+@media (prefers-color-scheme:dark){:root{--ink:#ececf4;--muted:#a3a3b5;--line:#34344a;--bg:#16161f;--card:#1f1f2c;--accent:#8c94ff;--ok:#5fd29b;--warn:#f0a35e;--soft:#272740}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{max-width:860px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:26px;line-height:1.2;margin:0 0 8px;letter-spacing:-.01em}
+.lead{color:var(--muted);margin:0 0 20px;max-width:680px;font-size:16px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.lang{display:flex;gap:4px}.lang button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}.lang button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;box-shadow:0 18px 40px -28px rgba(38,33,57,.4)}
+.scene{display:none;animation:fade .5s both}.scene.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.cap{margin:16px 2px 0;min-height:68px}.cap>b{display:block;font-size:17px;margin-bottom:2px}.cap span{color:var(--muted)}.cap span b{color:var(--ink)}
+svg{width:100%;height:auto;display:block}
+svg text{font:600 13px "Segoe UI",system-ui,sans-serif;fill:var(--ink)}svg .m{fill:var(--muted);font-weight:500;font-size:12px}
+.nav{display:flex;align-items:center;gap:10px;margin-top:14px}
+.dots{display:flex;gap:7px}.dots button{width:11px;height:11px;border-radius:50%;border:0;background:var(--line);cursor:pointer;padding:0}.dots button.on{background:var(--accent);transform:scale(1.25)}
+.nav .sp{flex:1}.nav button.t{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.bar{height:3px;background:var(--line);border-radius:3px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent)}
+.faq{margin-top:26px;display:grid;gap:10px}.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}.faq summary{cursor:pointer;font-weight:600}.faq p{margin:8px 0 0;color:var(--muted)}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;background:var(--soft);color:var(--accent)}
+/* animationer */
+.flow{stroke:var(--accent);stroke-width:3;fill:none;stroke-dasharray:6 8;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-28}}
+.doc{animation:travel 3.2s ease-in-out infinite;opacity:0}
+.d2{animation-delay:.5s}.d3{animation-delay:1s}.d4{animation-delay:1.5s}
+@keyframes travel{0%{transform:translateX(0);opacity:0}12%{opacity:1}80%{opacity:1}100%{transform:translateX(250px);opacity:0}}
+.click{animation:click 2.4s ease-in-out infinite}
+@keyframes click{0%,40%{transform:translate(0,0)}55%{transform:translate(0,0) scale(.85)}70%,100%{transform:translate(0,0) scale(1)}}
+.cursor{animation:move 2.4s ease-in-out infinite}
+@keyframes move{0%{transform:translate(-90px,50px)}45%{transform:translate(0,0)}55%{transform:translate(0,0) scale(.88)}65%,100%{transform:translate(0,0)}}
+.pulse{animation:pulse 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.hl{opacity:.25;animation:hl 4.8s infinite}.h1{animation-delay:0s}.h2{animation-delay:1.2s}.h3{animation-delay:2.4s}.h4{animation-delay:3.6s}
+@keyframes hl{0%,22%{opacity:1}30%,100%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.doc{opacity:1}.hl{opacity:1}}
+</style></head><body><div class="wrap">
+<div class="top"><div><h1 id="h">Hvorfor beder Kvadrant om adgang til mappen?</h1>
+<p class="lead" id="lead">Fordi billeder, CV'er, slidebank og templates ligger i fælles mapper, som PowerPoint ikke selv kan åbne. Kvadrant finder mappen selv (eller du vælger den <b>én gang</b>) og <b>husker det</b>, så du aldrig spørges igen. Kvadrant <b>læser kun</b> det, den skal bruge, og intet sendes ud af din pc. Du kan koble fra, når du vil.</p></div>
+<div class="lang"><button data-l="da" aria-pressed="true">Dansk</button><button data-l="en" aria-pressed="false">English</button></div></div>
+
+<div class="stage">
+ <div class="scene on" id="s0"><svg viewBox="0 0 720 250" role="img" aria-label="Du vælger mappen">
+  <rect x="30" y="40" width="250" height="170" rx="14" fill="var(--soft)"/><text x="52" y="70" id="t0a">Kvadrant i PowerPoint</text>
+  <rect x="52" y="86" width="206" height="14" rx="7" fill="var(--line)"/><rect x="52" y="110" width="150" height="14" rx="7" fill="var(--line)"/>
+  <g class="pulse"><rect x="52" y="150" width="140" height="38" rx="10" fill="var(--accent)"/><text x="122" y="174" text-anchor="middle" style="fill:#fff" id="t0b">Forbind</text></g>
+  <g class="cursor"><path d="M150 168l0 30 8-7 6 13 6-3-6-13 11-1z" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g>
+  <path class="flow" d="M290 125H430"/>
+  <g transform="translate(450 60)"><path d="M0 24a10 10 0 0 1 10-10h50l14 16h96a10 10 0 0 1 10 10v92a10 10 0 0 1-10 10H10A10 10 0 0 1 0 142z" fill="#f2b84b"/><rect x="0" y="40" width="180" height="104" rx="10" fill="#f7cd73"/></g>
+  <text x="540" y="228" text-anchor="middle" id="t0c">Kvadrant Consulting - Documents</text></svg>
+  <div class="cap"><b id="c0t">1 · Kvadrant finder mappen</b><span id="c0d">Kvadrant leder efter mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder) på din pc. Finder den den ikke, trykker du <b>Forbind</b> i Kvadrant Options og vælger den. Det er den samme mappe, OneDrive allerede holder synkroniseret.</span></div></div>
+
+ <div class="scene" id="s1"><svg viewBox="0 0 720 250" role="img" aria-label="Windows spørger">
+  <rect x="150" y="26" width="420" height="190" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+  <rect x="150" y="26" width="420" height="34" rx="14" fill="var(--soft)"/><text x="170" y="48" id="t1a">Indstillinger › Mappeadgang</text>
+  <text x="170" y="92" class="m" id="t1b">Forbundet til “Kvadrant Consulting - Documents”</text>
+  <text x="170" y="116" class="m" id="t1c">Kvadrant husker det selv.</text>
+  <g class="pulse"><rect x="170" y="150" width="190" height="42" rx="10" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="265" y="176" text-anchor="middle" id="t1d">Afbryd forbindelsen</text></g>
+  <text x="380" y="176" class="m" id="t1e">når du vil</text>
+  <g class="cursor" style="transform-origin:center"><path d="M290 176l0 30 8-7 6 13 6-3-6-13 11-1z" fill="var(--ink)" stroke="var(--card)" stroke-width="2"/></g>
+  <g transform="translate(470 60)"><circle cx="24" cy="24" r="22" fill="var(--ok)"/><path d="M13 25l8 8 14-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+  <div class="cap"><b id="c1t">2 · Kvadrant husker det selv</b><span id="c1d">Du bliver ikke spurgt igen, når PowerPoint åbnes. Vil du ikke have forbindelsen mere, trykker du <b>Afbryd forbindelsen</b> under Indstillinger i Kvadrant Options. Kvadrant ændrer ikke dine filer; kun hvis du selv trykker <b>Gem i slidebanken</b> eller <b>Gem som figur</b>, gemmes der én ny fil.</span></div></div>
+
+ <div class="scene" id="s2"><svg viewBox="0 0 720 280" role="img" aria-label="De steder, Kvadrant kigger">
+  <text x="30" y="30" id="t2a">Kvadrant Consulting - Documents</text>
+  <g class="hl h1"><rect x="30" y="46" width="330" height="40" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/><text x="46" y="71">80 Tools › Kvadrant PowerPoint › Slidebank</text></g>
+  <g class="hl h2"><rect x="30" y="94" width="330" height="40" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/><text x="46" y="119">80 Tools › Kvadrant PowerPoint › Billeder</text></g>
+  <g class="hl h3"><rect x="30" y="142" width="330" height="40" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/><text x="46" y="167">20 Sales › Kvadrant CVs.pptx</text></g>
+  <g class="hl h4"><rect x="30" y="190" width="330" height="40" rx="10" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/><text x="46" y="215">60 KC Brand › Templates › Elixirr-template</text></g>
+  <path class="flow" d="M372 138H470"/>
+  <rect x="480" y="60" width="210" height="150" rx="14" fill="var(--soft)" stroke="var(--line)" stroke-width="2"/><text x="585" y="92" text-anchor="middle" id="t2b">Alt andet</text>
+  <text x="585" y="116" text-anchor="middle" class="m" id="t2c">Kunder, økonomi, HR …</text><text x="585" y="138" text-anchor="middle" class="m" id="t2d">åbnes ikke og læses ikke</text>
+  <g transform="translate(560 156)"><rect x="0" y="14" width="50" height="38" rx="8" fill="var(--muted)"/><path d="M10 14v-8a15 15 0 0 1 30 0v8" fill="none" stroke="var(--muted)" stroke-width="6"/></g></svg>
+  <div class="cap"><b id="c2t">3 · Kvadrant kigger kun fire steder</b><span id="c2d">Slidebank, billeder, CV-filen og Elixirr-templatet. Mappen er udgangspunktet, fordi de fire ting ligger i forskellige undermapper af den. Resten rører Kvadrant ikke.</span></div></div>
+
+ <div class="scene" id="s3"><svg viewBox="0 0 720 250" role="img" aria-label="Alt bliver på din pc">
+  <rect x="20" y="30" width="190" height="170" rx="14" fill="var(--soft)"/><text x="115" y="60" text-anchor="middle" id="t3a">OneDrive-mappen</text>
+  <g class="doc"><rect x="60" y="86" width="26" height="34" rx="4" fill="#4f8bf0"/></g><g class="doc d2"><rect x="60" y="86" width="26" height="34" rx="4" fill="#f2b84b"/></g><g class="doc d3"><rect x="60" y="86" width="26" height="34" rx="4" fill="#2f9e6b"/></g><g class="doc d4"><rect x="60" y="86" width="26" height="34" rx="4" fill="#c25be0"/></g>
+  <path class="flow" d="M220 112H380"/>
+  <rect x="390" y="30" width="190" height="170" rx="14" fill="var(--soft)"/><text x="485" y="60" text-anchor="middle" id="t3b">Din PowerPoint</text><rect x="420" y="80" width="130" height="86" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="2"/><rect x="432" y="94" width="70" height="10" rx="5" fill="var(--accent)"/><rect x="432" y="114" width="100" height="8" rx="4" fill="var(--line)"/><rect x="432" y="130" width="86" height="8" rx="4" fill="var(--line)"/>
+  <g transform="translate(610 70)"><path d="M10 54a22 22 0 0 1 4-43 28 28 0 0 1 54 8 18 18 0 0 1 0 35z" fill="var(--line)"/><path d="M6 6L78 70" stroke="var(--warn)" stroke-width="7" stroke-linecap="round"/></g>
+  <text x="650" y="168" text-anchor="middle" class="m" id="t3c">Intet sendes ud</text></svg>
+  <div class="cap"><b id="c3t">4 · Alt sker på din pc</b><span id="c3d">Kvadrant henter et billede, et CV eller en slide fra mappen og sætter det ind i din præsentation. Ingen filer sendes til internettet, og originalerne bliver ikke ændret.</span></div></div>
+
+ <div class="nav"><div class="dots" id="dots"></div><span class="sp"></span><button class="t" id="play">⏸</button><button class="t" id="prev">‹</button><button class="t" id="next">›</button></div>
+ <div class="bar"><i id="bar"></i></div>
+</div>
+
+<div class="faq" id="faq"></div>
+</div>
+<script>
+const T={
+ da:{h:"Hvorfor beder Kvadrant om adgang til mappen?",lead:"Fordi billeder, CV'er, slidebank og templates ligger i fælles mapper, som PowerPoint ikke selv kan åbne. Kvadrant finder mappen selv (eller du vælger den <b>én gang</b>) og <b>husker det</b>, så du aldrig spørges igen. Kvadrant <b>læser kun</b> det, den skal bruge, og intet sendes ud af din pc. Du kan koble fra, når du vil.",
+  faq:[["Kan Kvadrant ændre eller slette mine filer?","Nej. Kvadrant læser kun. Først når du selv trykker Gem i slidebanken eller Gem som figur, gemmes der én ny fil i slidebank-mappen. CV-filen og kundemapperne bliver aldrig skrevet til."],
+  ["Sendes mine filer til internettet?","Nej. Kvadrant læser filerne fra den OneDrive-mappe, der allerede ligger på din pc, og sætter dem ind i din præsentation. Der sendes ingen filer eller indhold af sted."],
+  ["Hvorfor hele mappen Kvadrant Consulting - Documents?","Fordi slidebank, billeder, CV-filen og templatet ligger i tre forskellige hovedmapper (80 Tools, 20 Sales og 60 KC Brand) under den. Kvadrant åbner kun de fire steder, der står i animationen, og rører ikke resten."],
+  ["Hvor længe gælder adgangen?","Til du selv afbryder den. Kvadrant husker mappen på egen hånd, så du ikke bliver spurgt, hver gang PowerPoint åbnes."],
+  ["Kan jeg trække adgangen tilbage?","Ja: Kvadrant Options › Indstillinger › Afbryd forbindelsen. Så glemmer Kvadrant mappen og læser ikke mere. Resten af Kvadrant virker uden mappen; kun billeder, CV'er, slidebank og templates kræver den."]],
+  s:{t0a:"Kvadrant i PowerPoint",t0b:"Forbind",t0c:"Kvadrant Consulting - Documents",c0t:"1 · Kvadrant finder mappen",c0d:"Kvadrant leder efter mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder) på din pc. Finder den den ikke, trykker du <b>Forbind</b> i Kvadrant Options og vælger den. Det er den samme mappe, OneDrive allerede holder synkroniseret.",
+   t1a:"Indstillinger › Mappeadgang",t1b:"Forbundet til “Kvadrant Consulting - Documents”",t1c:"Kvadrant husker det selv.",t1d:"Afbryd forbindelsen",t1e:"når du vil",c1t:"2 · Kvadrant husker det selv",c1d:"Du bliver ikke spurgt igen, når PowerPoint åbnes. Vil du ikke have forbindelsen mere, trykker du <b>Afbryd forbindelsen</b> under Indstillinger i Kvadrant Options. Kvadrant ændrer ikke dine filer; kun hvis du selv trykker <b>Gem i slidebanken</b> eller <b>Gem som figur</b>, gemmes der én ny fil.",
+   t2a:"Kvadrant Consulting - Documents",t2b:"Alt andet",t2c:"Kunder, økonomi, HR …",t2d:"åbnes ikke og læses ikke",c2t:"3 · Kvadrant kigger kun fire steder",c2d:"Slidebank, billeder, CV-filen og Elixirr-templatet. Mappen er udgangspunktet, fordi de fire ting ligger i forskellige undermapper af den. Resten rører Kvadrant ikke.",
+   t3a:"OneDrive-mappen",t3b:"Din PowerPoint",t3c:"Intet sendes ud",c3t:"4 · Alt sker på din pc",c3d:"Kvadrant henter et billede, et CV eller en slide fra mappen og sætter det ind i din præsentation. Ingen filer sendes til internettet, og originalerne bliver ikke ændret."}},
+ en:{h:"Why does Kvadrant ask for access to the folder?",lead:"Because pictures, CVs, the slide bank and templates sit in shared folders that PowerPoint cannot open by itself. Kvadrant finds the folder by itself (or you choose it <b>once</b>) and <b>remembers it</b>, so you are never asked again. Kvadrant <b>only reads</b> what it needs, and nothing leaves your PC. You can disconnect whenever you like.",
+  faq:[["Can Kvadrant change or delete my files?","No. Kvadrant only reads. Only when you press Save to slide bank or Save as shape is one new file saved in the slide bank folder. The CV file and the customer folders are never written to."],
+  ["Are my files sent over the internet?","No. Kvadrant reads the files from the OneDrive folder that is already on your PC and puts them into your presentation. No files or content are sent anywhere."],
+  ["Why the whole Kvadrant Consulting - Documents folder?","Because the slide bank, pictures, the CV file and the template sit in three different top folders (80 Tools, 20 Sales and 60 KC Brand) inside it. Kvadrant only opens the four places shown in the animation and does not touch the rest."],
+  ["How long does the access last?","Until you disconnect it yourself. Kvadrant remembers the folder on its own, so you are not asked every time PowerPoint starts."],
+  ["Can I withdraw the access?","Yes: Kvadrant Options › Settings › Disconnect. Then Kvadrant forgets the folder and reads nothing more. The rest of Kvadrant works without it; only pictures, CVs, the slide bank and templates need the folder."]],
+  s:{t0a:"Kvadrant in PowerPoint",t0b:"Connect",t0c:"Kvadrant Consulting - Documents",c0t:"1 · Kvadrant finds the folder",c0d:"Kvadrant looks for the folder <b>Kvadrant Consulting - Documents</b> (under Kvadrant in File Explorer) on your PC. If it cannot find it, press <b>Connect</b> in Kvadrant Options and choose it. It is the same folder OneDrive already keeps in sync.",
+   t1a:"Settings › Folder access",t1b:"Connected to “Kvadrant Consulting - Documents”",t1c:"Kvadrant remembers it by itself.",t1d:"Disconnect",t1e:"whenever you like",c1t:"2 · Kvadrant remembers it by itself",c1d:"You are not asked again when PowerPoint starts. If you no longer want the connection, press <b>Disconnect</b> under Settings in Kvadrant Options. Kvadrant does not change your files; only if you press <b>Save to slide bank</b> or <b>Save as shape</b> is one new file saved.",
+   t2a:"Kvadrant Consulting - Documents",t2b:"Everything else",t2c:"Customers, finance, HR …",t2d:"is not opened or read",c2t:"3 · Kvadrant only looks in four places",c2d:"The slide bank, pictures, the CV file and the Elixirr template. The folder is the starting point because the four sit in different sub-folders of it. Kvadrant does not touch the rest.",
+   t3a:"The OneDrive folder",t3b:"Your PowerPoint",t3c:"Nothing is sent out",c3t:"4 · Everything happens on your PC",c3d:"Kvadrant fetches a picture, a CV or a slide from the folder and puts it into your presentation. No files are sent to the internet, and the originals are not changed."}}
+};
+let lang=(new URLSearchParams(location.search).get("lang")||((navigator.language||"da").startsWith("da")?"da":"en")),cur=0,playing=true,timer=null,t0=0;const N=4,DUR=7000;
+const $=(i)=>document.getElementById(i);
+function apply(){const L=T[lang];document.documentElement.lang=lang;$("h").textContent=L.h;$("lead").innerHTML=L.lead;
+ for(const k in L.s){const e=$(k);if(!e)continue;if(k[0]==="c"&&k!=="c0t"&&k.endsWith("d")||/^c\dd$/.test(k))e.innerHTML=L.s[k];else e.textContent=L.s[k]}
+ $("faq").innerHTML=L.faq.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("");
+ document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===lang));}
+function show(i){cur=(i+N)%N;for(let k=0;k<N;k++)$("s"+k).classList.toggle("on",k===cur);document.querySelectorAll("#dots button").forEach((b,k)=>b.classList.toggle("on",k===cur));t0=performance.now()}
+function tick(){if(playing){const p=Math.min(1,(performance.now()-t0)/DUR);$("bar").style.width=(p*100)+"%";if(p>=1)show(cur+1)}requestAnimationFrame(tick)}
+$("dots").innerHTML=[0,1,2,3].map(i=>`<button aria-label="${i+1}"></button>`).join("");
+document.querySelectorAll("#dots button").forEach((b,i)=>b.onclick=()=>show(i));
+$("prev").onclick=()=>show(cur-1);$("next").onclick=()=>show(cur+1);
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"⏸":"▶";t0=performance.now()};
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.dataset.l;apply()});
+apply();show(0);requestAnimationFrame(tick);
+</script></body></html>

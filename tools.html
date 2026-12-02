@@ -251,8 +251,16 @@
       <label style="display:grid;gap:4px"><b>Anker: hvilken figur de andre rettes efter</b>
         <select id="stAnchor" style="padding:6px;border-radius:6px;border:1px solid var(--line);max-width:260px"><option value="first">Den først markerede</option><option value="last">Den sidst markerede</option></select>
         <span style="color:var(--muted)">Gælder Juster, Samme størrelse, Kopiér skrift, Kvadrant-afstand og de andre værktøjer, der bruger én figur som fast punkt. Træder i kraft med det samme.</span></label>
+      <div style="display:grid;gap:6px"><b>Mappeadgang</b>
+        <div id="stFolder" style="color:var(--muted)"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ghost" id="stDisc">Afbryd forbindelsen</button><button class="primary" id="stConn" hidden>Forbind</button></div>
+        <a href="#" onclick="show('access');return false">Hvorfor beder Kvadrant om adgang til mappen?</a></div>
       <div id="stStatus" style="color:var(--muted)"></div>
     </div>
+  </section>
+
+  <section id="access">
+    <iframe id="accessFrame" title="Hvorfor beder Kvadrant om adgang?" style="width:100%;height:1000px;border:0;border-radius:14px"></iframe>
   </section>
 
   <section id="about">
@@ -360,7 +368,7 @@
   </section>
 
   <section id="pictures">
-    <div><h1>Billeder & CV</h1><p class="lead">Godkendte billeder fra SHARED FOLDER FOR PHOSPOR &gt; Billeder (portrætter, kontor, miljø, royalty free) og CV'er fra Kvadrant CVs.pptx i 20 Sales. Søg på en persons navn for at finde både portrættet og CV'et.</p></div>
+    <div><h1>Billeder & CV</h1><p class="lead">Godkendte billeder fra 80 Tools > Kvadrant PowerPoint &gt; Billeder (portrætter, kontor, miljø, royalty free) og CV'er fra Kvadrant CVs.pptx i 20 Sales. Søg på en persons navn for at finde både portrættet og CV'et.</p></div>
     <div class="card">
       <div class="row"><span class="hint" id="picStatus">Henter billederne …</span><span class="spacer"></span>
         <button class="primary" id="picConnect" hidden>Forbind</button><button class="ghost" id="picRescan" hidden>Opdatér</button></div>
@@ -598,7 +606,52 @@ const readyPromise = new Promise((res) => { markReady = res; });
 // ("tmp:…", "outbox:…", "_agendaTemplate"), med i beskeden ({ __rec }), og poster i svaret ({ __idb, value }) gemmes her.
 const KV_DESKTOP = !!(window.chrome && window.chrome.webview);
 if (KV_DESKTOP) { const s = document.createElement("script"); s.src = "desktop-ops.js"; document.head.appendChild(s); }   // Kvadrant Layout regnes her, ikke i tilføjelsen
-const IDB_KEY = /^(tmp:|outbox:|_agendaTemplate$)/;
+// Kvadrant Desktop læser mapperne selv (ingen "Giv adgang" ved hver start): mappen findes af sig selv eller vælges én gang og huskes,
+// og læsning går via https://kvlib.local/, skrivning via tilføjelsen. Gør det muligt at bruge den samme kode som i browseren.
+if (KV_DESKTOP) {
+  const enc = (rel) => rel.split("/").map(encodeURIComponent).join("/");
+  const join = (a, b) => (a ? a + "/" : "") + b;
+  const nf = () => Object.assign(new Error("Findes ikke"), { name: "NotFoundError" });
+  class KvFile {
+    constructor(parent, name) { this.kind = "file"; this.name = name; this.rel = join(parent, name); }
+    async getFile() {
+      const st = await call("lib_stat", this.rel);
+      if (!st) throw nf();
+      const r = await fetch("https://kvlib.local/" + enc(this.rel));
+      if (!r.ok) throw nf();
+      return new File([await r.blob()], this.name, { lastModified: st.modified });
+    }
+    async createWritable() {
+      const rel = this.rel, chunks = [];
+      return { write: async (d) => { chunks.push(d instanceof Blob ? d : new Blob([d])); },
+        close: async () => { await call("lib_write", rel, toB64(new Uint8Array(await new Blob(chunks).arrayBuffer()))); } };
+    }
+    async queryPermission() { return "granted"; }
+    async requestPermission() { return "granted"; }
+  }
+  class KvDir {
+    constructor(rel, name) { this.kind = "directory"; this.rel = rel; this.name = name; }
+    async *entries() { for (const e of await call("lib_list", this.rel)) yield [e.name, e.kind === "directory" ? new KvDir(join(this.rel, e.name), e.name) : new KvFile(this.rel, e.name)]; }
+    async getDirectoryHandle(name, { create = false } = {}) {
+      const rel = join(this.rel, name), st = await call("lib_stat", rel);
+      if (st && st.kind === "directory") return new KvDir(rel, name);
+      if (!st && create) { await call("lib_mkdir", rel); return new KvDir(rel, name); }
+      throw nf();
+    }
+    async getFileHandle(name, { create = false } = {}) {
+      const st = await call("lib_stat", join(this.rel, name));
+      if (st && st.kind === "file") return new KvFile(this.rel, name);
+      if (!st && create) return new KvFile(this.rel, name);
+      throw nf();
+    }
+    async removeEntry(name) { await call("lib_remove", join(this.rel, name)); }
+    async queryPermission() { return "granted"; }
+    async requestPermission() { return "granted"; }
+  }
+  const leaf = (p) => p.split(/[\\/]/).filter(Boolean).pop();
+  window.showDirectoryPicker = async () => { const r = await call("lib_connect", false); if (!r) throw Object.assign(new Error("Annulleret"), { name: "AbortError" }); return new KvDir("", leaf(r)); };
+  window.kvDeskRoot = async () => { const r = await call("lib_root"); return r ? new KvDir("", leaf(r)) : null; };
+}const IDB_KEY = /^(tmp:|outbox:|_agendaTemplate$)/;
 const DESKTOP_EXTRA = { agendaInsert: ["_agendaTemplate"] };
 async function desktopArgs(op, args) {
   const out = [];
@@ -641,7 +694,7 @@ const close = () => {
 const fail = (e) => toast(e?.message || "Det lykkedes ikke");
 
 // ---------- Visninger ----------
-const views = ["keys", "charts", "numbers", "agenda", "grid", "stamps", "harvey", "library", "check", "pictures", "snippets", "replace", "masters", "about", "settings", "matrix", "central"];
+const views = ["keys", "charts", "numbers", "agenda", "grid", "stamps", "harvey", "library", "check", "pictures", "snippets", "replace", "masters", "about", "settings", "access", "matrix", "central"];
 // Nyheder pr. udgave: nyeste øverst. Tilføj en ny blok her, hver gang der er noget nyt.
 const CHANGES = [
   { date: "01-12-2026", title: "Alt fra Online virker nu i Desktop", items: [
@@ -679,7 +732,50 @@ async function aboutLoad() {
   $("abChanges").innerHTML = CHANGES.map((c) => `<div><b>${c.title}</b> <span style="color:var(--muted)">· ${c.date}</span><ul style="margin:6px 0 0;padding-left:18px">${c.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`).join("");
   try { const a = await call("about"); $("abVersion").textContent = a.version; $("abFile").textContent = a.file; $("abSource").textContent = a.source || "Ikke fundet"; } catch { $("abVersion").textContent = "Ukendt"; }
 }
+// Første gang Kvadrant Options åbnes: en forklaring med animation, før der forbindes til mappen. Bagefter er den væk igen og fylder intet.
+async function introSeen(set) {
+  try {
+    if (set) { if (KV_DESKTOP) await call("setSetting", "IntroSeen", "1"); else localStorage.setItem("kvadrant.intro", "1"); return true; }
+    return KV_DESKTOP ? (await call("getSettings")).intro === "1" : localStorage.getItem("kvadrant.intro") === "1";
+  } catch { return true; }
+}
+async function introMaybe() {
+  if (/^#(harvey|central|matrix)/.test(location.hash) || (!KV_DESKTOP && !FS)) return;
+  if (await introSeen(false)) return;
+  let lang = ""; try { if (KV_DESKTOP) lang = (await call("getSettings")).lang; window.kvLang = lang; } catch {}
+  $("introFrame").src = "adgang.html" + (lang ? "?lang=" + lang : "");
+  $("intro").hidden = false;
+}
+async function introClose(connect) {
+  $("intro").hidden = true; $("introFrame").src = "about:blank";
+  await introSeen(true);
+  if (connect) await reconnectFolder();
+}
+async function folderStatus() {
+  let where = null;
+  try { if (KV_DESKTOP) where = await call("lib_root"); else { await folderInit(); where = dirHandle ? dirHandle.name : null; } } catch {}
+  $("stFolder").textContent = where ? "Forbundet til " + where + ". Kvadrant husker det selv og læser kun i de fire steder, der står under Hvorfor." : "Ikke forbundet. Billeder, CV'er, slidebank og templates er slået fra. Resten af Kvadrant virker som normalt.";
+  $("stDisc").hidden = !where; $("stConn").hidden = !!where;
+}
+async function disconnectFolder() {
+  if (KV_DESKTOP) await call("lib_disconnect");
+  for (const id of ["_bankDir", "_imgIndex", "_cvIndex"]) await idb("meta", "readwrite", (st) => st.delete(id)).catch(() => {});
+  try { for (const m of (await dbGetAll()).filter((x) => x.source === "folder")) await idb("meta", "readwrite", (st) => st.delete(m.id)); } catch {}
+  dirHandle = null; folderMode = false; picDir = null; cvHandle = null; picIndex = null; cvIndex = null;
+  try { localStorage.removeItem("kvadrant.folderScanned"); } catch {}
+  toast("Forbindelsen til mappen er afbrudt");
+  await folderStatus();
+}
+async function reconnectFolder() {
+  try {
+    if (KV_DESKTOP) { if (!(await call("lib_connect", false))) return; dirHandle = null; folderMode = false; await folderInit(); }
+    else if (!(await pickFolder())) return;
+    toast("Forbundet");
+  } catch (e) { fail(e); }
+  await folderStatus();
+}
 async function settingsLoad() {
+  folderStatus(); $("stDisc").onclick = () => disconnectFolder().catch(fail); $("stConn").onclick = reconnectFolder;
   try { const s = await call("getSettings"); $("stLang").value = s.lang; $("stAnchor").value = s.anchor; } catch {}
   for (const [id, name, msg] of [["stLang", "Lang", "Gemt. Genstart PowerPoint for at skifte sprog."], ["stAnchor", "Anchor", "Gemt."]]) {
     $(id).onchange = async () => { try { await call("setSetting", name, $(id).value); $("stStatus").textContent = msg; } catch { $("stStatus").textContent = "Kunne ikke gemme."; } };
@@ -749,6 +845,8 @@ function show(view) {
   if (view === "agenda") { renderTemplate(); if (!agendaItems && ready) agendaScan(); }
   if (view === "about") aboutLoad();
   if (view === "settings") settingsLoad();
+  // Forklaringen hentes kun, mens den vises, så den ikke fylder, når den ikke bruges
+  $("accessFrame").src = view === "access" ? "adgang.html" + (window.kvLang ? "?lang=" + window.kvLang : "") : "about:blank";
   if (view === "matrix") mxInit();
   if (view === "central") ctInit();
   if (view === "library") loadBank().then(autoRefreshLibrary);
@@ -984,25 +1082,33 @@ const sub = async (dir, name, create = false) => { try { return await dir.getDir
 
 async function folderInit() {
   if (!FS || dirHandle) return;
-  dirHandle = (await idb("meta", "readonly", (st) => st.get("_bankDir")).catch(() => null))?.handle || null;
+  dirHandle = KV_DESKTOP ? await window.kvDeskRoot().catch(() => null)
+    : (await idb("meta", "readonly", (st) => st.get("_bankDir")).catch(() => null))?.handle || null;
   folderMode = !!dirHandle;
 }
-async function folderAccess(ask) {
+// Kvadrant beder kun om at LÆSE. Der bedes først om at skrive, når man selv gemmer noget (slides i slidebanken eller en figur).
+async function folderAccess(ask, write = false) {
   if (!dirHandle) return false;
-  let perm = await dirHandle.queryPermission({ mode: "readwrite" });
-  if (perm !== "granted" && ask) perm = await dirHandle.requestPermission({ mode: "readwrite" });
+  const mode = write ? "readwrite" : "read";
+  let perm = await dirHandle.queryPermission({ mode });
+  if (perm !== "granted" && ask) perm = await dirHandle.requestPermission({ mode });
   return perm === "granted";
 }
 // Faste stier i Kvadrant Consulting - Documents (SharePoint-biblioteket). Mappen vælges én gang; alt andet findes herfra.
-const SHARED_PATH = ["Business Analysts", "SHARED FOLDER FOR PHOSPOR"];
+// Den fælles mappe hedder nu 80 Tools > Kvadrant PowerPoint; den gamle placering godtages stadig i en overgang.
+const SHARED_PATHS = [["80 Tools", "Kvadrant PowerPoint"], ["Business Analysts", "SHARED FOLDER FOR PHOSPOR"]];
 const CV_PATH = ["20 Sales", "_10 CVs, pricelist, references and proposals", "Kvadrant CVs.pptx"];
 const TEMPLATE_PATH = ["60 KC Brand", "04 Templates", "01_PowerPoint", "Elixirr_UK_Powerpoint_Template_2026.potx"];
 async function walkTo(dir, parts) { for (const p of parts) { dir = dir && (await sub(dir, p)); } return dir || null; }
-const isLibrary = async () => !!dirHandle && !!(await sub(dirHandle, "Business Analysts"));
+async function isLibrary() {
+  if (!dirHandle) return false;
+  for (const p of SHARED_PATHS) if (await sub(dirHandle, p[0])) return true;
+  return false;
+}
 // SHARED FOLDER FOR PHOSPOR, hvis den kan nås fra den valgte mappe (biblioteket eller selve den fælles mappe).
 async function sharedDir() {
   if (!dirHandle) return null;
-  if (await isLibrary()) return walkTo(dirHandle, SHARED_PATH);
+  for (const p of SHARED_PATHS) { const d = await walkTo(dirHandle, p); if (d) return d; }
   return (await sub(dirHandle, "Slidebank")) ? dirHandle : null;
 }
 async function libFile(parts) {
@@ -1043,14 +1149,14 @@ let scanning = false;
 
 // Helst biblioteket "Kvadrant Consulting - Documents" (så slidebank, billeder, CV'er og template findes af sig selv);
 // den fælles mappe eller "Slidebank" godtages også. Valget huskes, så man aldrig skal vælge igen.
-const CONNECT_TEXT = "Første gang: tryk <b>Forbind</b> og vælg mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder). Det er den eneste gang, du skal vælge en mappe. Slidebank, billeder, CV'er og Elixirr-templatet findes derefter af sig selv.";
+const CONNECT_TEXT = "Første gang: tryk <b>Forbind</b> og vælg mappen <b>Kvadrant Consulting - Documents</b> (under Kvadrant i Stifinder). Det er den eneste gang, du skal vælge en mappe. Slidebank, billeder, CV'er og Elixirr-templatet findes derefter af sig selv. Kvadrant læser kun. <a href=\"#\" onclick=\"show('access');return false\">Hvorfor skal jeg give adgang?</a>";
 async function pickFolder() {
   let picked;
-  try { picked = await window.showDirectoryPicker({ id: "kvadrant-slidebank", mode: "readwrite", startIn: "documents" }); }
+  try { picked = await window.showDirectoryPicker({ id: "kvadrant-slidebank", mode: "read", startIn: "documents" }); }
   catch (e) { if (e.name !== "AbortError") fail(e); return false; }
-  const lib = await sub(picked, "Business Analysts");
-  const ok = lib ? await walkTo(picked, [...SHARED_PATH, "Slidebank"])
-    : picked.name.toLowerCase() === "slidebank" || (await sub(picked, "Slidebank")) || (await sub(picked, bank.practices[0][1]));
+  let lib = false, ok = null;
+  for (const p of SHARED_PATHS) if (await sub(picked, p[0])) { lib = true; ok = ok || (await walkTo(picked, [...p, "Slidebank"])); }
+  if (!lib) ok = picked.name.toLowerCase() === "slidebank" || (await sub(picked, "Slidebank")) || (await sub(picked, bank.practices[0][1]));
   if (!ok) { toast("Det er ikke den rigtige mappe. Vælg Kvadrant > Kvadrant Consulting - Documents"); return false; }
   dirHandle = picked;
   await idb("meta", "readwrite", (st) => st.put({ id: "_bankDir", source: "_", handle: dirHandle }));
@@ -1129,7 +1235,7 @@ async function writeFile(dir, name, bytes) {
 }
 
 async function saveToFolder() {
-  if (!(await folderAccess(true))) throw new Error("Giv Kvadrant adgang til slidebank-mappen");
+  if (!(await folderAccess(true, true))) throw new Error("Giv Kvadrant lov til at gemme i slidebank-mappen");
   const pc = $("addPractice").value, sc = $("addStep").value, desc = $("addDesc").value.trim();
   await loadFflate();
   progressHandler = toast;
@@ -1162,7 +1268,7 @@ async function saveToFolder() {
 }
 
 async function insertFromFolder(meta) {
-  if (!(await folderAccess(true))) throw new Error("Giv Kvadrant adgang til slidebank-mappen");
+  if (!(await folderAccess(true, true))) throw new Error("Giv Kvadrant lov til at gemme i slidebank-mappen");
   let dir = await bankRoot();
   for (const part of meta.path.slice(0, -1)) dir = await dir.getDirectoryHandle(part);
   const file = await (await dir.getFileHandle(meta.path[meta.path.length - 1])).getFile();
@@ -1372,8 +1478,8 @@ async function picInit() {
   $("picRescan").hidden = !picDir;
   if (!folderMode) { $("picStatus").innerHTML = CONNECT_TEXT; $("picConnect").textContent = "Forbind"; $("picConnect").hidden = false; }
   else if (!granted) { $("picStatus").textContent = "Tryk Giv adgang. Windows spørger én gang, hver gang PowerPoint er startet."; $("picConnect").textContent = "Giv adgang"; $("picConnect").hidden = false; }
-  else if (!picDir) { $("picStatus").innerHTML = (await sharedDir()) ? "Mappen <b>Billeder</b> findes ikke i SHARED FOLDER FOR PHOSPOR endnu." : CONNECT_TEXT; $("picConnect").textContent = "Forbind"; $("picConnect").hidden = !!(await sharedDir()); }
-  else $("picStatus").textContent = picIndex ? `${picIndex.length} billeder i Billeder (SHARED FOLDER FOR PHOSPOR)` : "Læser billederne …";
+  else if (!picDir) { $("picStatus").innerHTML = (await sharedDir()) ? "Mappen <b>Billeder</b> findes ikke i 80 Tools > Kvadrant PowerPoint endnu." : CONNECT_TEXT; $("picConnect").textContent = "Forbind"; $("picConnect").hidden = !!(await sharedDir()); }
+  else $("picStatus").textContent = picIndex ? `${picIndex.length} billeder i Billeder (80 Tools > Kvadrant PowerPoint)` : "Læser billederne …";
   $("cvStatus").innerHTML = cvHandle ? `CV'er fra <b>Kvadrant CVs.pptx</b> (20 Sales)${cvIndex ? ` · ${cvIndex.slides.length} slides · filen er gemt ${new Date(cvIndex.modified).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : ""}`
     : granted ? "CV'erne kan kun findes, når mappen <b>Kvadrant Consulting - Documents</b> er valgt (ikke kun den fælles mappe)." : "";
   if (picDir && !picIndex) await scanPictures();
@@ -1411,7 +1517,7 @@ async function scanPictures() {
   items.sort((a, b) => a.path.join("/").localeCompare(b.path.join("/"), "da"));
   picIndex = items;
   await setMeta({ id: "_imgIndex", items, at: Date.now(), root: "Billeder", people: (people || []).join("|") });
-  $("picStatus").textContent = `${items.length} billeder i Billeder (SHARED FOLDER FOR PHOSPOR)`;
+  $("picStatus").textContent = `${items.length} billeder i Billeder (80 Tools > Kvadrant PowerPoint)`;
 }
 
 // Navn og titel på et CV: første linje, der ligner et navn (2-4 ord med stort), ellers "Ditlev works as …".
@@ -1548,10 +1654,10 @@ async function insertCv(i) {
 // Hver figur er en slide med kun figuren: Slidebank > _figurer > <navn>.pptx og et billede <navn>.png ved siden af.
 // Uden forbindelse til mappen gemmes de kun på denne pc (IndexedDB).
 let snips = [], snipDelete = null;
-async function snipDir(create) {
+async function snipDir(ask, write = false) {
   await folderInit();
-  if (!folderMode || !(await folderAccess(create))) return null;
-  return sub(await bankRoot(), "_figurer", create);
+  if (!folderMode || !(await folderAccess(ask, write))) return null;
+  return sub(await bankRoot(), "_figurer", write);
 }
 async function snipLoad() {
   $("snipWhere").textContent = FS && (await folderInit(), folderMode) ? "Gemmes i Slidebank > _figurer, så alle kan bruge dem."
@@ -1598,7 +1704,7 @@ async function snipSave() {
     const key = await call("snippetCapture");
     const rec = await idb("data", "readonly", (st) => st.get(key));
     const thumb = await cropThumb(rec);
-    const dir = await snipDir(true).catch(() => null);
+    const dir = await snipDir(true, true).catch(() => null);
     if (dir) {
       const base = safeName(name);
       await writeFile(dir, base + ".pptx", fromB64(rec.data));
@@ -1632,7 +1738,7 @@ async function snipRemove(id) {
   snipDelete = null;
   const s = snips.find((x) => x.id === id);
   if (s?.file) {
-    const dir = await snipDir(true);
+    const dir = await snipDir(true, true);
     await dir.removeEntry(s.file);
     await dir.removeEntry(s.file.replace(/\.pptx$/i, ".png")).catch(() => {});
   }
@@ -2091,6 +2197,9 @@ document.body.classList.toggle("compact", start === "harvey" || start === "matri
 if (location.hostname !== "kvadrant.local") { const a = document.querySelector('#nav [data-view="about"]'); const st = document.querySelector('#nav [data-view="settings"]'); st?.remove(); a?.previousElementSibling?.classList.contains("grp") && a.previousElementSibling.remove(); a?.remove(); }
 renderHarvey();
 show(start);
+$("introLater").onclick = () => introClose(false);
+$("introGo").onclick = () => introClose(true).catch(fail);
+readyPromise.then((ok) => { if (ok) introMaybe(); });
 
 // Kvadrant Desktop (Windows): vinduet vises af Desktop-tilføjelsen i WebView2 og taler med den direkte.
 if (KV_DESKTOP) {
@@ -2117,5 +2226,10 @@ office.onerror = () => markReady(false);
 document.head.appendChild(office);
 }
 </script>
-</body>
+<div id="intro" hidden style="position:fixed;inset:0;z-index:200;background:rgba(20,18,32,.55);display:grid;place-items:center;padding:16px">
+  <div style="background:var(--surface,#fff);color:var(--ink,#262139);border-radius:18px;width:min(940px,100%);max-height:96vh;display:grid;grid-template-rows:1fr auto;overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.5)">
+    <iframe id="introFrame" title="Hvorfor beder Kvadrant om adgang?" style="width:100%;height:72vh;border:0;background:transparent"></iframe>
+    <div style="display:flex;gap:10px;justify-content:flex-end;align-items:center;padding:12px 16px;border-top:1px solid var(--line,#e3e4ea)"><span style="flex:1;color:var(--muted,#6b6b78);font-size:13px">Kvadrant spørger kun denne ene gang. Du kan koble fra under Indstillinger.</span><button class="ghost" id="introLater">Ikke nu</button><button class="primary" id="introGo">Forbind til mappen</button></div>
+  </div>
+</div></body>
 </html>
