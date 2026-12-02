@@ -3,7 +3,7 @@
 // Vinduerne har ingen PowerPoint-API, så de sender { id, op, args } hertil og får { id, ok, result | error } tilbage.
 (() => {
 const run = (fn) => PowerPoint.run(fn);
-const TOOLS_BUILD = "2026-11-29a";   // skift ved hver upload af tools.html
+const TOOLS_BUILD = "2026-12-02a";   // skift ved hver upload af tools.html
 const TEXTY = ["GeometricShape", "TextBox", "Placeholder"];
 const CM = 28.3465;
 const themeHex = (name, fallback) => state.theme.find((c) => c.name === name)?.hex || fallback;
@@ -317,6 +317,7 @@ async function addBox(id) {
     const tf = shape.textFrame;
     tf.textRange.text = b.text;
     tf.verticalAlignment = b.vAlign || "Top";
+    tf.leftMargin = 0.3 * CM; tf.rightMargin = 0.3 * CM;   // 0,3 cm sidemargen, som i Kvadrants færdige rapporter
     tf.textRange.font.size = 10;
     tf.textRange.font.color = "#" + textHex;
     tf.textRange.paragraphFormat.horizontalAlignment = b.align || "Left";
@@ -928,7 +929,7 @@ async function cleanCopy(progress) {
 const CHART_NS = "http://schemas.openxmlformats.org/drawingml/2006/chart", DML_NS = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const CHART_PALETTE = ["tx2", "accent5", "accent1", "accent3", "accent2", "accent6", "accent4"];
 
-function formatChartXml(xml, { size = null, gridlines = false, legendBottom = true } = {}) {   // size = null: behold tekststørrelsen
+function formatChartXml(xml, { size = null, gridlines = false, legendBottom = true, labels = true } = {}) {   // size = null: behold tekststørrelsen
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   const frag = (s) => doc.importNode(new DOMParser().parseFromString(
     `<r xmlns:c="${CHART_NS}" xmlns:a="${DML_NS}">${s}</r>`, "application/xml").documentElement.firstElementChild, true);
@@ -1003,6 +1004,33 @@ function formatChartXml(xml, { size = null, gridlines = false, legendBottom = tr
     ln ? ln.after(fill) : r.prepend(fill);
     const effects = [...r.children].filter((c) => ["effectLst", "effectDag", "highlight", "uLnTx", "uLn", "uFillTx", "uFill"].includes(c.localName)).pop() || fill;
     effects.after(frag(`<a:latin typeface="+mn-lt"/>`), frag(`<a:ea typeface="+mn-ea"/>`), frag(`<a:cs typeface="+mn-cs"/>`));
+  }
+  // Regler fra Kvadrants færdige rapporter (analyse af 65 grafer i en færdig CDD): søjlebredde 80 %, stablede søjler overlapper 100 %,
+  // tal på søjlerne (midt i stablede, uden for ved siden af hinanden) med tusindtalsseparator, og værdiaksen skjules, når tallene står på søjlerne.
+  for (const group of all("barChart")) {
+    const gw = kids(group, "gapWidth")[0];
+    if (gw) gw.setAttribute("val", "80");
+    const stacked = /stacked|percentStacked/i.test(kids(group, "grouping")[0]?.getAttribute("val") || "");
+    if (stacked) {
+      const ov = kids(group, "overlap")[0];
+      if (ov) ov.setAttribute("val", "100");
+      else (gw || [...group.children].filter((c) => c.localName === "ser").pop())?.after(frag(`<c:overlap val="100"/>`));
+    }
+    if (!labels) continue;
+    kids(group, "ser").forEach((ser, i) => {
+      kids(ser, "dLbls").forEach((d) => d.remove());
+      const dark = CHART_PALETTE[i % CHART_PALETTE.length] === "tx2";
+      const clr = stacked && dark ? "bg1" : "tx1";
+      const dl = frag(`<c:dLbls><c:numFmt formatCode="#,##0;&quot;-&quot;#,##0" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr><c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${(size || 8) * 100}"><a:solidFill><a:schemeClr val="${clr}"/></a:solidFill><a:latin typeface="+mn-lt"/></a:defRPr></a:pPr><a:endParaRPr lang="en-US"/></a:p></c:txPr><c:dLblPos val="${stacked ? "ctr" : "outEnd"}"/><c:showLegendKey val="0"/><c:showVal val="1"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="0"/><c:showBubbleSize val="0"/></c:dLbls>`);
+      const anchor = [...ser.children].filter((c) => ["idx", "order", "tx", "spPr", "invertIfNegative", "pictureOptions", "dPt"].includes(c.localName)).pop();
+      anchor ? anchor.after(dl) : ser.prepend(dl);
+    });
+  }
+  if (labels && all("barChart").length) for (const ax of all("valAx")) {
+    const del = kids(ax, "delete")[0];
+    if (del) del.setAttribute("val", "1");
+    else { const sc = kids(ax, "scaling")[0]; sc?.after(frag(`<c:delete val="1"/>`)); }
+    [...kids(ax, "majorGridlines"), ...kids(ax, "minorGridlines")].forEach((g) => g.remove());
   }
   return new XMLSerializer().serializeToString(doc);
 }
