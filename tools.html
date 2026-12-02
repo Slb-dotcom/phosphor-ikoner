@@ -604,7 +604,7 @@ let markReady;
 const readyPromise = new Promise((res) => { markReady = res; });
 // I Kvadrant Desktop deler vinduet ikke IndexedDB med tilføjelsen. Derfor sendes de poster, et kald henviser til
 // ("tmp:…", "outbox:…", "_agendaTemplate"), med i beskeden ({ __rec }), og poster i svaret ({ __idb, value }) gemmes her.
-const KV_DESKTOP = !!(window.chrome && window.chrome.webview);
+const KV_DESKTOP = location.hostname === "kvadrant.local" && !!(window.chrome && window.chrome.webview);
 if (KV_DESKTOP) { const s = document.createElement("script"); s.src = "desktop-ops.js"; document.head.appendChild(s); }   // Kvadrant Layout regnes her, ikke i tilføjelsen
 // Kvadrant Desktop læser mapperne selv (ingen "Giv adgang" ved hver start): mappen findes af sig selv eller vælges én gang og huskes,
 // og læsning går via https://kvlib.local/, skrivning via tilføjelsen. Gør det muligt at bruge den samme kode som i browseren.
@@ -937,9 +937,13 @@ function fireKey(k) {
 }
 // Kun i Kvadrant Desktop: alle knapper og deres genveje læses fra selve tilføjelsen, så listen altid er opdateret. Genvejene kan ændres her.
 (async function deskKeys() {
-  let list;
-  try { list = await call("commands"); } catch { return; }
-  if (!Array.isArray(list) || !list.length) return;
+  if (!KV_DESKTOP) return;   // Online-listen (Ctrl+Skift+bogstav) er kun til Mac/Online
+  $("keyList").hidden = true;   // i Desktop vises aldrig Online-listen, heller ikke mens genvejene hentes
+  let list, lastErr = "";
+  for (let i = 0; i < 4 && !(Array.isArray(list) && list.length); i++) {
+    try { list = await call("commands"); } catch (e) { lastErr = String(e?.message || e); await new Promise((r) => setTimeout(r, 400)); }
+  }
+  if (!Array.isArray(list) || !list.length) { $("deskKeys").hidden = false; $("deskKeyList").innerHTML = `<div class="hint">Kunne ikke hente genvejene: ${esc(lastErr || "ingen svar")}. Luk PowerPoint helt og åbn det igen.</div>`; return; }
   const nice = (k) => k.split(" ").map((p) => ({ Ctrl: "Ctrl", Shift: "Skift", Alt: "Alt" }[p] || p));
   const mods = (p) => ["Ctrl", "Skift", "Alt"].includes(p);
   const fmt = (k) => (k ? (nice(k).some(mods) ? nice(k).join("+") : nice(k).join(" ")) : "ingen");

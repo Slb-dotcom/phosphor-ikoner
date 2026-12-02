@@ -9,7 +9,7 @@
 <script>
 // I Kvadrant Desktop (Windows) vises panelet i PowerPoint via WebView2 og taler med Desktop-tilføjelsen i stedet for Office.js,
 // så office.js og båndets scripts hentes kun i online-udgaven.
-window.KV_DESKTOP = !!(window.chrome && window.chrome.webview);
+window.KV_DESKTOP = location.hostname === "kvadrant.local" && !!(window.chrome && window.chrome.webview);
 if (!window.KV_DESKTOP) document.write('<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"><\/script><script src="commands.js"><\/script>');
 </script>
 <style>
