@@ -321,8 +321,61 @@ const toggleBullets = onText((rs) => {
 });
 const fontColor = (hex) => onText((rs) => rs.forEach((r) => { r.font.color = "#" + hex; }));
 
+// ---------- Indsæt (som Desktop-fanens gruppe Indsæt) ----------
+const currentSlide = async (ctx) => {
+  const sel = ctx.presentation.getSelectedSlides();
+  sel.load("items/id");
+  await ctx.sync();
+  return sel.items[0] || ctx.presentation.slides.getItemAt(0);
+};
+const insertShape = (type, w, h) => async (event) => {
+  try {
+    const sz = await getSlideSize();
+    await PowerPoint.run(async (ctx) => {
+      const slide = await currentSlide(ctx);
+      const sh = slide.shapes.addGeometricShape(type, { left: (sz.w - w) / 2, top: (sz.h - h) / 2, width: w, height: h });
+      sh.name = "Kvadrant " + type;
+      await ctx.sync();
+    });
+  } catch (e) { console.error(e); } finally { event?.completed?.(); }
+};
+const insertTextbox = async (event) => {
+  try {
+    const sz = await getSlideSize();
+    await PowerPoint.run(async (ctx) => {
+      const slide = await currentSlide(ctx);
+      const tb = slide.shapes.addTextBox("Tekst", { left: (sz.w - 200) / 2, top: (sz.h - 40) / 2, width: 200, height: 40 });
+      tb.name = "Kvadrant tekstboks";
+      await ctx.sync();
+    });
+  } catch (e) { console.error(e); } finally { event?.completed?.(); }
+};
+// Ny slide efter den, du står på, med samme layout
+const newSlide = async (event) => {
+  try {
+    await PowerPoint.run(async (ctx) => {
+      const slides = ctx.presentation.slides;
+      slides.load("items/id");
+      const cur = await currentSlide(ctx);
+      cur.layout.load("id");
+      cur.slideMaster.load("id");
+      await ctx.sync();
+      const index = slides.items.findIndex((s) => s.id === cur.id);
+      slides.add({ layoutId: cur.layout.id, slideMasterId: cur.slideMaster.id });
+      await ctx.sync();
+      slides.load("items/id");
+      await ctx.sync();
+      const added = slides.items[slides.items.length - 1];
+      if (index >= 0 && index < slides.items.length - 2) { added.moveTo(index + 1); await ctx.sync(); }
+    });
+  } catch (e) { console.error(e); } finally { event?.completed?.(); }
+};
+
 // ---------- Registrering ----------
 const COMMANDS = {
+  insRect: insertShape("Rectangle", 200, 120), insRound: insertShape("RoundRectangle", 200, 120), insOval: insertShape("Ellipse", 150, 150),
+  insChevron: insertShape("Chevron", 200, 80), insPentagon: insertShape("HomePlate", 200, 80), insTriangle: insertShape("Triangle", 150, 130),
+  insParallel: insertShape("Parallelogram", 200, 100), insTextbox: insertTextbox, newSlide,
   alignLeft, alignRight, alignCenter, alignTop, alignBottom, alignMiddle, centerOnSlide, alignSameCentre,
   spaceHMore, spaceHLess, spaceVMore, spaceVLess, distributeH, distributeV, gridAuto,
   sameSize, sameWidth, sameHeight, swapShapes, autosizeText, copyType, copyShape, copyRounding, splitTextBox, bringToFront, sendToBack, bringForward, sendBackward,

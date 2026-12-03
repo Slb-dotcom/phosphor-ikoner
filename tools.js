@@ -1792,7 +1792,20 @@ const cmd = (fn) => async (event) => {
   try { await fn(); } catch (e) { console.error(e); toast("Det lykkedes ikke: " + (e?.message || "ukendt fejl")); }
   finally { event?.completed?.(); }
 };
+// Båndets (manifestets) nyeste version. Står manifestet på pc'en med en ældre, mangler knapper eller placeringer, og filen skal skiftes
+// (Windows: "Opdater eller fjern Kvadrant Online (Windows).cmd", Mac: "Installer Kvadrant (Mac).command" i installationsmappen).
+// Alt andet (funktioner, vinduer, ikoner) hentes friskt fra nettet hver gang og kræver intet.
+const RIBBON_LATEST = "1.10.0.0";
+const ribbonInstalled = () => new URLSearchParams(location.search).get("m") || "ukendt";
+const verNum = (v) => String(v).split(".").map(Number).reduce((a, n) => a * 1000 + (n || 0), 0);
 const TOOL_COMMANDS = {
+  kvAbout: cmd(async () => toast(`Kvadrant Online · værktøjer ${TOOLS_BUILD} · bånd ${ribbonInstalled()}`)),
+  kvUpdate: cmd(async () => {
+    const have = ribbonInstalled();
+    if (have !== "ukendt" && verNum(have) >= verNum(RIBBON_LATEST)) toast(`Du har den nyeste version (bånd ${have}, værktøjer ${TOOLS_BUILD}). Værktøjerne indlæses igen …`);
+    else toast(`Ny fane-version findes (${RIBBON_LATEST}, din: ${have}). Kør opdateringsfilen i installationsmappen og genstart PowerPoint.`);
+    setTimeout(() => location.reload(), 1800);   // henter de nyeste værktøjer fra nettet
+  }),
   showBar: cmd(showBar),
   openTools: cmd(() => toolsView("keys")),
   openAgenda: cmd(() => toolsView("agenda")),

@@ -91,6 +91,11 @@
    "name": "${resource.copyShape}"
   },
   {
+   "id": "copyRounding",
+   "type": "ExecuteFunction",
+   "name": "${resource.copyRounding}"
+  },
+  {
    "id": "spaceHMore",
    "type": "ExecuteFunction",
    "name": "${resource.spaceHMore}"
@@ -236,6 +241,12 @@
    }
   },
   {
+   "action": "copyRounding",
+   "key": {
+    "default": "Ctrl+Shift+A"
+   }
+  },
+  {
    "action": "spaceHMore",
    "key": {
     "default": "Ctrl+Alt+Shift+Right"
@@ -305,7 +316,7 @@
     "value": "Centrér lodret efter det først markerede objekt"
    },
    "centerOnSlide": {
-    "value": "Centrér de markerede objekter på sliden"
+    "value": "Centrér de markerede objekter samlet på sliden"
    },
    "distributeH": {
     "value": "Fordel objekterne jævnt vandret"
@@ -332,7 +343,10 @@
     "value": "Giv de øvrige markerede objekter skriften fra det først markerede"
    },
    "copyShape": {
-    "value": "Giv de øvrige markerede figurer samme runding og håndtag som den først markerede, med samme faktiske radius uanset størrelse"
+    "value": "Samme faktiske hjørneradius som det først markerede, uanset figurens størrelse"
+   },
+   "copyRounding": {
+    "value": "Samme rundingsprocent som det først markerede (runding følger størrelsen)"
    },
    "spaceHMore": {
     "value": "Øg den vandrette afstand med 0,1 cm"
@@ -353,7 +367,7 @@
     "value": "Placér bagest"
    },
    "openCheck": {
-    "value": "Tjek skrifttyper, farver, tekst uden for sliden og tomme pladsholdere"
+    "value": "openCheck"
    }
   }
  }
